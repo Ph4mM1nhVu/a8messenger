@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vọng — Nhắn tin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDEAE3; --bg-elev:#F7F5F0; --panel:#FFFFFF; --border:#DAD5C9;
+  --text:#242219; --text-dim:#736C5C; --text-faint:#A39C89;
+  --accent:#4A55E8; --accent-ink:#FFFFFF; --accent-soft:#E7E8FB;
+  --amber:#E8A23A; --danger:#D9534F; --online:#3CB878;
+  --bubble-me:#4A55E8; --bubble-me-text:#FFFFFF;
+  --bubble-them:#F0EDE4; --bubble-them-text:#242219;
+  --shadow: 0 8px 24px rgba(36,34,25,.10);
+  --radius:16px;
+}
+[data-theme="dark"]{
+  --bg:#15161C; --bg-elev:#1C1E26; --panel:#20222B; --border:#33353F;
+  --text:#EDECEB; --text-dim:#9A9CA8; --text-faint:#63656F;
+  --accent:#7B84F5; --accent-ink:#12131A; --accent-soft:#2A2C50;
+  --amber:#E8A23A; --danger:#E2726E; --online:#4FD08C;
+  --bubble-me:#7B84F5; --bubble-me-text:#12131A;
+  --bubble-them:#2A2C34; --bubble-them-text:#EDECEB;
+  --shadow: 0 10px 28px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;transition:background .25s,color .25s;}
+h1,h2,h3,.brand,.section-title{font-family:'Manrope',sans-serif;}
+button{font-family:inherit;cursor:pointer;}
+input,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+
+/* ---------- AUTH ---------- */
+#auth-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:
+  radial-gradient(1200px 600px at 15% 10%, var(--accent-soft), transparent 60%), var(--bg);z-index:50;}
+.auth-card{width:380px;max-width:92vw;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:36px 32px;box-shadow:var(--shadow);}
+.auth-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.auth-mark{width:38px;height:38px;border-radius:11px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent-ink);font-weight:800;font-size:18px;flex:none;}
+.auth-brand span{font-size:21px;font-weight:800;}
+.auth-sub{color:var(--text-dim);font-size:14px;margin:0 0 26px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12.5px;color:var(--text-dim);margin-bottom:6px;font-weight:600;}
+.field input{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-elev);color:var(--text);font-size:14px;outline:none;transition:border-color .15s;}
+.field input:focus{border-color:var(--accent);}
+.avatar-pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+.avatar-opt{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;border:2px solid transparent;background:var(--bg-elev);}
+.avatar-opt.sel{border-color:var(--accent);}
+.btn-primary{width:100%;padding:12px;border:none;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14.5px;margin-top:6px;}
+.btn-primary:hover{filter:brightness(1.06);}
+.btn-danger{padding:12px;border:none;border-radius:10px;background:var(--danger);color:#fff;font-weight:700;font-size:14.5px;}
+.btn-danger:hover{filter:brightness(1.08);}
+.auth-switch{text-align:center;margin-top:18px;font-size:13.5px;color:var(--text-dim);}
+.auth-switch a{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:none;}
+.auth-err{background:rgba(217,83,79,.12);color:var(--danger);border-radius:8px;padding:9px 11px;font-size:12.5px;margin-bottom:12px;display:none;}
+
+/* ---------- APP SHELL ---------- */
+#app{display:none;height:100vh;}
+.shell{display:grid;grid-template-columns:78px 300px 1fr;height:100vh;}
+@media (max-width:820px){.shell{grid-template-columns:64px 1fr;}
+  .chat-pane{position:fixed;inset:0 0 0 64px;z-index:20;background:var(--bg);transform:translateX(100%);transition:transform .25s;}
+  .chat-pane.show{transform:translateX(0);}
+  #back-btn{display:inline-flex !important;}
+}
+
+/* rail */
+.rail{background:var(--bg-elev);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:18px 0;gap:22px;}
+.rail-mark{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;}
+.rail-btn{width:44px;height:44px;border-radius:12px;border:none;background:transparent;color:var(--text-dim);display:flex;align-items:center;justify-content:center;font-size:19px;position:relative;}
+.rail-btn.active,.rail-btn:hover{background:var(--accent-soft);color:var(--accent);}
+.rail-spacer{flex:1;}
+.rail-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);}
+.rail-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid var(--border);overflow:hidden;}
+
+/* list pane */
+.list-pane{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0;}
+.list-head{padding:20px 18px 12px;}
+.list-head h2{margin:0 0 14px;font-size:19px;font-weight:800;}
+.search-box{position:relative;}
+.search-box input{width:100%;padding:9px 12px 9px 34px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-elev);color:var(--text);font-size:13.5px;outline:none;}
+.search-box input:focus{border-color:var(--accent);}
+.search-box .ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-faint);font-size:14px;}
+.search-results{margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid var(--border);display:none;max-height:200px;overflow-y:auto;}
+.search-results.show{display:block;}
+.sr-item{display:flex;align-items:center;gap:10px;padding:9px 11px;cursor:pointer;background:var(--panel);}
+.sr-item:hover{background:var(--bg-elev);}
+.conv-scroll{flex:1;overflow-y:auto;padding:4px 8px 10px;}
+.conv-item{display:flex;align-items:center;gap:11px;padding:10px 10px;border-radius:12px;cursor:pointer;margin-bottom:2px;position:relative;}
+.conv-item:hover{background:var(--bg-elev);}
+.conv-item.active{background:var(--accent-soft);}
+.conv-meta{flex:1;min-width:0;}
+.conv-top{display:flex;justify-content:space-between;gap:6px;}
+.conv-name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conv-time{font-size:11px;color:var(--text-faint);flex:none;}
+.conv-preview{font-size:12.5px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;}
+.conv-badge{background:var(--accent);color:var(--accent-ink);font-size:10.5px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:none;}
+.empty-hint{padding:30px 20px;text-align:center;color:var(--text-faint);font-size:13px;}
+
+/* avatars */
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;position:relative;color:#fff;}
+.av .dot{position:absolute;bottom:-1px;right:-1px;width:11px;height:11px;border-radius:50%;background:var(--online);border:2px solid var(--panel);display:none;}
+.av.online .dot{display:block;}
+
+/* chat pane */
+.chat-pane{display:flex;flex-direction:column;min-width:0;background:var(--bg);}
+.chat-head{height:66px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border);background:var(--panel);}
+#back-btn{display:none;border:none;background:none;font-size:20px;color:var(--text);padding:0 4px;}
+.chat-head-info{flex:1;min-width:0;}
+.chat-head-name{font-weight:700;font-size:15px;}
+.chat-head-sub{font-size:12px;color:var(--text-dim);}
+.icon-btn{width:38px;height:38px;border:none;border-radius:10px;background:transparent;color:var(--text-dim);font-size:17px;display:flex;align-items:center;justify-content:center;flex:none;}
+.icon-btn:hover{background:var(--bg-elev);color:var(--text);}
+.msgs{flex:1;overflow-y:auto;padding:22px 6% 10px;display:flex;flex-direction:column;gap:3px;}
+.day-sep{align-self:center;font-size:11.5px;color:var(--text-faint);background:var(--bg-elev);padding:4px 12px;border-radius:20px;margin:14px 0;}
+.row{display:flex;gap:8px;max-width:70%;align-items:flex-end;margin-top:8px;}
+.row.me{align-self:flex-end;flex-direction:row-reverse;}
+.row .av{width:28px;height:28px;font-size:11px;}
+.bubble-group{display:flex;flex-direction:column;gap:3px;}
+.bubble{padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.42;word-break:break-word;background:var(--bubble-them);color:var(--bubble-them-text);border-bottom-left-radius:5px;}
+.row.me .bubble{background:var(--bubble-me);color:var(--bubble-me-text);border-bottom-left-radius:16px;border-bottom-right-radius:5px;}
+.bubble img{max-width:220px;border-radius:10px;display:block;margin-top:2px;}
+.bubble.file{display:flex;align-items:center;gap:8px;}
+.bubble .sender{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:2px;}
+.msg-time{font-size:10.5px;color:var(--text-faint);margin:2px 6px;}
+.row.me .msg-time{text-align:right;}
+.typing-hint{font-size:12px;color:var(--text-dim);padding:4px 6% 0;font-style:italic;height:16px;}
+
+.composer{flex:none;border-top:1px solid var(--border);background:var(--panel);padding:12px 16px;position:relative;}
+.composer-row{display:flex;align-items:flex-end;gap:8px;}
+.composer textarea{flex:1;resize:none;border:1.5px solid var(--border);background:var(--bg-elev);color:var(--text);border-radius:14px;padding:11px 14px;font-size:14px;outline:none;max-height:120px;line-height:1.4;}
+.composer textarea:focus{border-color:var(--accent);}
+.send-btn{width:42px;height:42px;border-radius:50%;border:none;background:var(--accent);color:var(--accent-ink);font-size:17px;flex:none;}
+.send-btn:disabled{opacity:.45;}
+.emoji-panel{position:absolute;bottom:64px;left:16px;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:none;grid-template-columns:repeat(8,1fr);gap:4px;width:280px;max-height:180px;overflow-y:auto;}
+.emoji-panel.show{display:grid;}
+.emoji-panel span{font-size:19px;text-align:center;padding:5px 0;border-radius:8px;cursor:pointer;}
+.emoji-panel span:hover{background:var(--bg-elev);}
+.file-chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:5px 9px 5px 5px;font-size:12.5px;margin-bottom:8px;}
+.file-chip img{width:26px;height:26px;border-radius:6px;object-fit:cover;}
+.file-chip .x{cursor:pointer;color:var(--text-faint);font-weight:700;}
+
+.empty-chat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-faint);gap:10px;}
+.empty-chat .big{font-size:44px;}
+
+/* modal (new group) */
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:60;}
+.modal-back.show{display:flex;}
+.modal{width:380px;max-width:90vw;background:var(--panel);border-radius:18px;padding:22px;box-shadow:var(--shadow);}
+.modal h3{margin:0 0 14px;font-size:17px;}
+.modal .field input{width:100%;}
+.member-pick{max-height:180px;overflow-y:auto;margin-top:10px;border:1px solid var(--border);border-radius:10px;}
+.member-row{display:flex;align-items:center;gap:9px;padding:8px 10px;}
+.member-row input{margin-right:2px;}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+.btn-ghost{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:transparent;color:var(--text);font-weight:600;font-size:13.5px;}
+.modal .btn-primary{flex:1;margin:0;}
+
+/* toast notification */
+#toast-wrap{position:fixed;top:16px;right:16px;z-index:80;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;width:280px;animation:slidein .2s ease;cursor:pointer;}
+@keyframes slidein{from{transform:translateX(20px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.toast strong{display:block;font-size:13px;}
+.toast span{font-size:12px;color:var(--text-dim);}
+
+/* admin dashboard */
+.admin-modal{width:640px;max-width:94vw;max-height:82vh;display:flex;flex-direction:column;padding:0;}
+.admin-head{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 12px;}
+.admin-head h3{margin:0;font-size:17px;}
+.admin-tabs{display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--border);}
+.admin-tab{padding:10px 14px;border:none;background:none;color:var(--text-dim);font-weight:700;font-size:13px;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.admin-tab.active{color:var(--accent);border-color:var(--accent);}
+.admin-body{padding:18px 22px 22px;overflow-y:auto;flex:1;}
+.admin-panel.hidden{display:none;}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+.stat-card{background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;padding:16px 10px;text-align:center;}
+.stat-num{font-size:26px;font-weight:800;font-family:'Manrope',sans-serif;}
+.stat-label{font-size:11.5px;color:var(--text-dim);margin-top:4px;}
+.admin-sub-title{font-size:12.5px;font-weight:700;color:var(--text-dim);margin:0 0 8px;text-transform:none;}
+.admin-list{border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.admin-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);}
+.admin-row:last-child{border-bottom:none;}
+.admin-row .grow{flex:1;min-width:0;}
+.admin-row .name{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;}
+.admin-row .sub{font-size:11.5px;color:var(--text-dim);margin-top:1px;}
+.admin-row .acts{display:flex;gap:6px;flex:none;}
+.badge{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap;}
+.badge.danger{background:rgba(217,83,79,.14);color:var(--danger);}
+.mini-btn{border:1.5px solid var(--border);background:transparent;color:var(--text);font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;white-space:nowrap;}
+.mini-btn.danger{border-color:var(--danger);color:var(--danger);}
+.mini-btn.accent{border-color:var(--accent);color:var(--accent);}
+.admin-empty{padding:20px;text-align:center;color:var(--text-faint);font-size:13px;}
+
+.hidden{display:none !important;}
+</style>
+</head>
+<body data-theme="light">
+
+<!-- ================= AUTH SCREEN ================= -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand"><div class="auth-mark">V</div><span>Vọng</span></div>
+    <p class="auth-sub" id="auth-sub">Đăng nhập để tiếp tục trò chuyện</p>
+    <div class="auth-err" id="auth-err"></div>
+    <div class="auth-err" id="fb-warn"></div>
+
+    <form id="login-form">
+      <div class="field"><label>Tên đăng nhập</label><input id="li-user" autocomplete="username" required></div>
+      <div class="field"><label>Mật khẩu</label><input id="li-pass" type="password" autocomplete="current-password" required></div>
+      <button class="btn-primary" type="submit">Đăng nhập</button>
+    </form>
+
+    <form id="register-form" class="hidden">
+      <div class="field"><label>Tên hiển thị</label><input id="re-name" required></div>
+      <div class="field"><label>Tên đăng nhập</label><input id="re-user" required></div>
+      <div class="field"><label>Mật khẩu</label><input id="re-pass" type="password" required></div>
+      <div class="field"><label>Chọn avatar</label><div class="avatar-pick" id="avatar-pick"></div></div>
+      <button class="btn-primary" type="submit">Tạo tài khoản</button>
+    </form>
+
+    <p class="auth-switch" id="auth-switch">Chưa có tài khoản? <a id="to-register">Đăng ký ngay</a></p>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="shell">
+    <!-- RAIL -->
+    <div class="rail">
+      <div class="rail-mark">V</div>
+      <button class="rail-btn active" id="rail-chats" title="Tin nhắn">💬</button>
+      <button class="rail-btn" id="rail-dark" title="Chế độ tối">🌙</button>
+      <button class="rail-btn hidden" id="rail-admin" title="Bảng quản trị">👑</button>
+      <div class="rail-spacer"></div>
+      <button class="rail-avatar av" id="rail-me" title="Tài khoản"></button>
+      <button class="rail-btn" id="rail-logout" title="Đăng xuất" style="font-size:16px;">⏻</button>
+    </div>
+
+    <!-- LIST -->
+    <div class="list-pane">
+      <div class="list-head">
+        <h2>Tin nhắn</h2>
+        <div class="search-box">
+          <span class="ic">🔍</span>
+          <input id="search-input" placeholder="Tìm người dùng để bắt đầu chat...">
+          <div class="search-results" id="search-results"></div>
+        </div>
+      </div>
+      <div style="padding:0 18px 10px;">
+        <button class="btn-ghost" id="new-group-btn" style="width:100%;">＋ Tạo nhóm chat</button>
+      </div>
+      <div class="conv-scroll" id="conv-scroll"></div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="chat-pane" id="chat-pane">
+      <div class="empty-chat" id="empty-chat">
+        <div class="big">💬</div>
+        <div>Chọn một cuộc trò chuyện hoặc tìm người dùng để bắt đầu</div>
+      </div>
+
+      <div id="chat-active" class="hidden" style="display:none;flex-direction:column;height:100%;">
+        <div class="chat-head">
+          <button id="back-btn">←</button>
+          <div id="chat-head-av-wrap"></div>
+          <div class="chat-head-info">
+            <div class="chat-head-name" id="chat-head-name"></div>
+            <div class="chat-head-sub" id="chat-head-sub"></div>
+          </div>
+          <button class="icon-btn" id="clear-history-btn" title="Xoá lịch sử đoạn chat">🗑️</button>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <div class="typing-hint" id="typing-hint"></div>
+        <div class="composer">
+          <div id="file-chip-wrap"></div>
+          <div class="emoji-panel" id="emoji-panel"></div>
+          <div class="composer-row">
+            <button class="icon-btn" id="emoji-btn">😊</button>
+            <button class="icon-btn" id="attach-btn">📎</button>
+            <input type="file" id="file-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.txt,.zip">
+            <textarea id="msg-input" rows="1" placeholder="Nhập tin nhắn..."></textarea>
+            <button class="send-btn" id="send-btn" disabled>➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW GROUP MODAL -->
+<div class="modal-back" id="group-modal">
+  <div class="modal">
+    <h3>Tạo nhóm chat</h3>
+    <div class="field"><label>Tên nhóm</label><input id="group-name" placeholder="VD: Đội dự án A"></div>
+    <label style="font-size:12.5px;color:var(--text-dim);font-weight:600;">Chọn thành viên</label>
+    <div class="member-pick" id="member-pick"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="group-cancel">Huỷ</button>
+      <button class="btn-primary" id="group-create">Tạo nhóm</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY ACCOUNT / DELETE ACCOUNT MODAL -->
+<div class="modal-back" id="profile-modal">
+  <div class="modal">
+    <h3>Tài khoản của tôi</h3>
+    <div id="profile-info" style="display:flex;align-items:center;gap:12px;margin-bottom:18px;"></div>
+    <div class="field">
+      <label>Nhập mật khẩu để xác nhận xoá tài khoản</label>
+      <input type="password" id="del-acc-pass" placeholder="Mật khẩu hiện tại">
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <button class="btn-ghost" id="avatar-upload-btn">📷 Đổi ảnh đại diện</button>
+      <button class="btn-ghost" id="avatar-reset-btn">Dùng biểu tượng</button>
+      <input type="file" id="avatar-file" accept="image/*" class="hidden">
+    </div>
+    <div class="auth-err" id="profile-err"></div>
+    <p style="font-size:12.5px;color:var(--text-dim);margin:2px 0 16px;">Xoá tài khoản sẽ xoá vĩnh viễn hồ sơ, các đoạn chat 1-1 và rời khỏi mọi nhóm chat. Không thể hoàn tác.</p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="profile-cancel">Đóng</button>
+      <button class="btn-danger" id="delete-account-btn" style="flex:1;">Xoá tài khoản của tôi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div class="modal-back" id="admin-modal">
+  <div class="modal admin-modal">
+    <div class="admin-head">
+      <h3>👑 Bảng quản trị</h3>
+      <button class="icon-btn" id="admin-close">✕</button>
+    </div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-tab="overview">Tổng quan</button>
+      <button class="admin-tab" data-tab="users">Người dùng</button>
+      <button class="admin-tab" data-tab="convs">Trò chuyện</button>
+    </div>
+    <div class="admin-body">
+      <div class="admin-panel" id="admin-overview"></div>
+      <div class="admin-panel hidden" id="admin-users"></div>
+      <div class="admin-panel hidden" id="admin-convs"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* =========================================================
+   VỌNG — nền tảng nhắn tin (HTML thuần + Firebase)
+   Dữ liệu: Firebase Authentication + Cloud Firestore (real-time,
+   dùng được trên nhiều máy). Điền FIREBASE_CONFIG bên dưới.
+   Người đăng ký đầu tiên của hệ thống sẽ tự động là admin.
+========================================================= */
+const LS = {
+  users: 'vong_users', convs: 'vong_convs', msgs: 'vong_msgs', presence: 'vong_presence'
+};
+const AVATAR_EMOJIS = ['😀','😎','🦊','🐼','🐸','🐧','🦁','🐯','🐨','🐰','🦄','🐙','🌟','🔥','🍀','🌙'];
+const AVATAR_COLORS = ['#4A55E8','#E8A23A','#3CB878','#D9534F','#9B59B6','#16A5A5','#E67E22','#2C3E50'];
+const EMOJI_LIST = "😀 😁 😂 🤣 😊 😍 😘 😜 🤔 😎 😢 😭 😡 😱 🥳 👍 👎 🙏 👏 💪 ❤️ 🔥 🎉 ✨ 🌟 💯 🤝 👋 😴 🤗 😇 🤩".split(' ');
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ---------------- FIREBASE (điền cấu hình của bạn) ---------------- */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBRjwmioFVbznp_g4UiH-gKSwMxOqdntbM",
+  authDomain: "vongmessenger.firebaseapp.com",
+  projectId: "vongmessenger",
+  storageBucket: "vongmessenger.firebasestorage.app",
+  messagingSenderId: "704493399395",
+  appId: "1:704493399395:web:6e1e3eba12c390a5f3b756"
+};
+const FB_OK = !FIREBASE_CONFIG.apiKey.startsWith('YOUR_');
+let db = null, auth = null;
+if(FB_OK){ firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); auth = firebase.auth(); }
+let unsubs = [], ready = false, selfDeleting = false;
+const raw = {users:'{}', convs:'{}', msgs:'{}', presence:'{}'};
+const clone = o => JSON.parse(JSON.stringify(o));
+function fbErr(e){ console.error('Firebase:', e); }
+/* get/set giữ nguyên giao diện cũ nhưng dữ liệu nằm trên Firestore:
+   get* đọc bộ nhớ đệm (onSnapshot cập nhật real-time); set* so sánh rồi chỉ ghi phần thay đổi lên server. */
+function diffWrite(col, oldO, newO){
+  Object.keys(newO).forEach(k=>{ if(JSON.stringify(newO[k]) !== JSON.stringify(oldO[k])) db.collection(col).doc(k).set(clone(newO[k])).catch(fbErr); });
+  Object.keys(oldO).forEach(k=>{ if(!(k in newO)) db.collection(col).doc(k).delete().catch(fbErr); });
+}
+function flatMsgs(o){ const f={}; Object.entries(o).forEach(([cid,arr])=>arr.forEach(m=>{ f[m.id]={...m, convId:cid}; })); return f; }
+function getUsers(){ return JSON.parse(raw.users); }
+function setUsers(u){ diffWrite('users', getUsers(), u); raw.users = JSON.stringify(u); }
+function getConvs(){ return JSON.parse(raw.convs); }
+function setConvs(c){ diffWrite('convs', getConvs(), c); raw.convs = JSON.stringify(c); }
+function getMsgs(){ return JSON.parse(raw.msgs); }
+function setMsgs(m){ diffWrite('messages', flatMsgs(getMsgs()), flatMsgs(m)); raw.msgs = JSON.stringify(m); }
+function getPresence(){ return JSON.parse(raw.presence); }
+function setPresence(p){ diffWrite('presence', getPresence(), p); raw.presence = JSON.stringify(p); }
+function startListeners(){
+  return new Promise(resolve=>{
+    const pending = new Set(['users','convs','messages','presence']);
+    const done = n => { pending.delete(n); if(!pending.size) resolve(); };
+    [['users','users',LS.users],['convs','convs',LS.convs],['presence','presence',LS.presence]].forEach(([col,rk,key])=>{
+      unsubs.push(db.collection(col).onSnapshot(snap=>{
+        const o={}; snap.forEach(d=>{ o[d.id]=d.data(); });
+        raw[rk]=JSON.stringify(o); done(col); if(ready) onDataChanged(key);
+      }, fbErr));
+    });
+    unsubs.push(db.collection('messages').onSnapshot(snap=>{
+      const o={}; snap.forEach(d=>{ const {convId, ...m} = d.data(); (o[convId] = o[convId] || []).push(m); });
+      Object.values(o).forEach(arr=>arr.sort((a,b)=>a.ts-b.ts));
+      raw.msgs=JSON.stringify(o); done('messages'); if(ready) onDataChanged(LS.msgs);
+    }, fbErr));
+  });
+}
+
+function isAdminUser(username){ return (getUsers()[username]||{}).role === 'admin'; }
+
+/* ---------------- session (per tab) ---------------- */
+let me = null; // username đang đăng nhập (lấy từ Firebase Auth)
+let activeConvId = null;
+let pendingAttachment = null; // {kind, name, dataUrl}
+
+let lastPresenceWrite = 0;
+function touchPresence(force){
+  if(!me) return;
+  if(!force && Date.now() - lastPresenceWrite < 20000) return; // hạn chế ghi để tiết kiệm quota
+  lastPresenceWrite = Date.now();
+  const p = getPresence(); p[me] = Date.now(); setPresence(p);
+}
+function isOnline(username){
+  const p = getPresence();
+  return p[username] && (Date.now() - p[username] < 50000);
+}
+
+/* ---------------- AUTH UI ---------------- */
+const $ = sel => document.querySelector(sel);
+const authScreen = $('#auth-screen'), appEl = $('#app');
+const loginForm = $('#login-form'), regForm = $('#register-form');
+const toRegister = $('#to-register');
+let authMode = 'login';
+
+function buildAvatarPicker(){
+  const wrap = $('#avatar-pick'); wrap.innerHTML='';
+  let chosen = {emoji:AVATAR_EMOJIS[0], color:AVATAR_COLORS[0]};
+  AVATAR_EMOJIS.slice(0,8).forEach((em,i)=>{
+    const d = document.createElement('div');
+    d.className = 'avatar-opt' + (i===0?' sel':'');
+    d.style.background = AVATAR_COLORS[i % AVATAR_COLORS.length];
+    d.textContent = em;
+    d.onclick = ()=>{ wrap.querySelectorAll('.avatar-opt').forEach(x=>x.classList.remove('sel')); d.classList.add('sel');
+      chosen = {emoji:em, color:AVATAR_COLORS[i % AVATAR_COLORS.length]}; };
+    wrap.appendChild(d);
+  });
+  return () => chosen;
+}
+let getChosenAvatar = buildAvatarPicker();
+
+toRegister.onclick = () => {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  loginForm.classList.toggle('hidden', authMode==='register');
+  regForm.classList.toggle('hidden', authMode==='login');
+  $('#auth-sub').textContent = authMode==='login' ? 'Đăng nhập để tiếp tục trò chuyện' : 'Tạo tài khoản mới để bắt đầu';
+  $('#auth-switch').innerHTML = authMode==='login'
+    ? 'Chưa có tài khoản? <a id="to-register">Đăng ký ngay</a>'
+    : 'Đã có tài khoản? <a id="to-register">Đăng nhập</a>';
+  $('#auth-err').style.display='none';
+  document.querySelector('#to-register').onclick = toRegister.onclick;
+};
+
+function showAuthErr(msg){ const e = $('#auth-err'); e.textContent = msg; e.style.display='block'; }
+
+const emailOf = u => u + '@vong.chat';
+let pendingProfile = null;
+function authErrMsg(e){
+  const m = {'auth/email-already-in-use':'Tên đăng nhập đã được sử dụng.','auth/invalid-credential':'Sai tên đăng nhập hoặc mật khẩu.',
+    'auth/user-not-found':'Tài khoản không tồn tại.','auth/wrong-password':'Sai mật khẩu.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.',
+    'auth/invalid-email':'Tên đăng nhập chỉ gồm chữ thường không dấu, số và dấu _.','auth/network-request-failed':'Lỗi mạng, thử lại sau.',
+    'auth/operation-not-allowed':'Chưa bật Email/Password trong Firebase Authentication.'};
+  return m[e.code] || ('Lỗi: ' + (e.message || e.code));
+}
+if(!FB_OK){
+  const w = $('#fb-warn'); w.style.display = 'block';
+  w.innerHTML = 'Chưa cấu hình Firebase. Mở <b>index.html</b> và điền <code>FIREBASE_CONFIG</code> (xem README.md).';
+}
+loginForm.onsubmit = async (e) => {
+  e.preventDefault();
+  if(!FB_OK) return;
+  const user = $('#li-user').value.trim().toLowerCase();
+  try{ await auth.signInWithEmailAndPassword(emailOf(user), $('#li-pass').value); }
+  catch(err){ showAuthErr(authErrMsg(err)); }
+};
+regForm.onsubmit = async (e) => {
+  e.preventDefault();
+  if(!FB_OK) return;
+  const name = $('#re-name').value.trim(), user = $('#re-user').value.trim().toLowerCase().replace(/\s+/g,'_'), pass = $('#re-pass').value;
+  if(!/^[a-z0-9_]{3,20}$/.test(user)) return showAuthErr('Tên đăng nhập 3–20 ký tự: chữ thường không dấu, số hoặc _.');
+  if(!name || pass.length < 6) return showAuthErr('Vui lòng điền đủ thông tin (mật khẩu ≥ 6 ký tự).');
+  const av = getChosenAvatar();
+  pendingProfile = {displayName:name, avatarEmoji:av.emoji, avatarColor:av.color};
+  try{ await auth.createUserWithEmailAndPassword(emailOf(user), pass); }
+  catch(err){ pendingProfile = null; showAuthErr(authErrMsg(err)); }
+};
+if(FB_OK) auth.onAuthStateChanged(async (fbUser) => {
+  if(!fbUser){
+    unsubs.forEach(f=>f()); unsubs = []; ready = false; me = null;
+    authScreen.style.display = 'flex'; appEl.style.display = 'none';
+    return;
+  }
+  const uname = fbUser.email.split('@')[0];
+  await startListeners();
+  const users = getUsers();
+  if(!users[uname]){
+    if(pendingProfile){ // tài khoản mới: người đăng ký đầu tiên của hệ thống sẽ là admin
+      const first = Object.keys(users).length === 0;
+      users[uname] = {...pendingProfile, role: first ? 'admin' : 'user', banned:false, createdAt:Date.now()};
+      setUsers(users); pendingProfile = null;
+    } else { showAuthErr('Hồ sơ tài khoản này đã bị xoá.'); await auth.signOut(); return; }
+  } else if(users[uname].banned){ showAuthErr('Tài khoản này đã bị quản trị viên khoá.'); await auth.signOut(); return; }
+  me = uname;
+  authScreen.style.display = 'none'; appEl.style.display = 'block';
+  touchPresence(true); initApp(); ready = true;
+});
+$('#rail-logout').onclick = () => { auth.signOut().then(()=>location.reload()); };
+
+/* ---------------- THEME ---------------- */
+function applyTheme(t){ document.body.setAttribute('data-theme', t); localStorage.setItem('vong_theme', t); }
+applyTheme(localStorage.getItem('vong_theme') || 'light');
+$('#rail-dark').onclick = () => {
+  const cur = document.body.getAttribute('data-theme');
+  applyTheme(cur==='dark' ? 'light' : 'dark');
+};
+
+/* ---------------- AVATAR RENDER HELPER ---------------- */
+function avatarHTML(user, size){
+  const u = getUsers()[user] || {displayName:user, avatarEmoji:'🙂', avatarColor:'#999'};
+  const inner = u.avatarImage ? `<img src="${u.avatarImage}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : (u.avatarEmoji || '🙂');
+  return `<div class="av${isOnline(user)?' online':''}" style="width:${size}px;height:${size}px;font-size:${size*0.42}px;background:${u.avatarColor}">${inner}<span class="dot"></span></div>`;
+}
+function initialsColor(user){ return (getUsers()[user]||{}).avatarColor || '#999'; }
+
+/* ---------------- APP INIT ---------------- */
+let notifiedIds = new Set();
+
+function initApp(){
+  const meInfo = getUsers()[me] || {};
+  $('#rail-me').style.background = meInfo.avatarColor || '#999';
+  $('#rail-me').innerHTML = meInfo.avatarImage ? `<img src="${meInfo.avatarImage}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : (meInfo.avatarEmoji || '🙂');
+  $('#rail-me').title = (meInfo.displayName || me) + (isAdminUser(me) ? ' (Quản trị viên)' : ' (bạn)');
+  $('#rail-admin').classList.toggle('hidden', !isAdminUser(me));
+  $('#rail-me').onclick = openProfileModal;
+
+  renderConvList();
+  requestNotifPermission();
+  setInterval(()=>{ touchPresence(); renderConvList(true); if(activeConvId) renderMessages(); }, 15000);
+}
+
+function requestNotifPermission(){
+  if('Notification' in window && Notification.permission === 'default'){
+    Notification.requestPermission();
+  }
+}
+
+/* ---------------- CONVERSATIONS ---------------- */
+function convKeyFor(userA, userB){
+  return 'dm_' + [userA,userB].sort().join('__');
+}
+function ensureDM(otherUser){
+  const convs = getConvs();
+  const key = convKeyFor(me, otherUser);
+  if(!convs[key]){
+    convs[key] = {id:key, type:'dm', members:[me, otherUser], createdBy:me, createdAt:Date.now()};
+    setConvs(convs);
+  }
+  return key;
+}
+function myConversations(){
+  const convs = getConvs();
+  return Object.values(convs).filter(c => c.members.includes(me));
+}
+function convDisplayName(c){
+  if(c.type === 'group') return c.name;
+  const other = c.members.find(m=>m!==me);
+  return (getUsers()[other]||{}).displayName || other;
+}
+function convDisplayAvatar(c, size){
+  if(c.type === 'group'){
+    return `<div class="av" style="width:${size}px;height:${size}px;font-size:${size*0.4}px;background:var(--accent)">👥</div>`;
+  }
+  const other = c.members.find(m=>m!==me);
+  return avatarHTML(other, size);
+}
+function lastMessage(convId){
+  const arr = (getMsgs()[convId] || []);
+  return arr[arr.length-1];
+}
+function unreadCount(convId){
+  const arr = (getMsgs()[convId] || []);
+  return arr.filter(m => m.sender !== me && !(m.readBy||[]).includes(me)).length;
+}
+function markRead(convId){
+  const msgs = getMsgs();
+  (msgs[convId]||[]).forEach(m=>{
+    m.readBy = m.readBy || [];
+    if(!m.readBy.includes(me)) m.readBy.push(me);
+  });
+  setMsgs(msgs);
+}
+
+function renderConvList(silent){
+  const wrap = $('#conv-scroll');
+  const list = myConversations().sort((a,b)=>{
+    const la = lastMessage(a.id), lb = lastMessage(b.id);
+    return (lb?lb.ts:b.createdAt) - (la?la.ts:a.createdAt);
+  });
+  if(list.length === 0){
+    wrap.innerHTML = `<div class="empty-hint">Chưa có cuộc trò chuyện nào.<br>Tìm kiếm người dùng ở trên để bắt đầu chat.</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(c => {
+    const last = lastMessage(c.id);
+    const preview = last ? (last.text || (last.fileKind==='image' ? '📷 Hình ảnh' : '📎 Tệp đính kèm')) : 'Bắt đầu trò chuyện';
+    const unread = unreadCount(c.id);
+    const time = last ? fmtTime(last.ts) : '';
+    return `<div class="conv-item ${c.id===activeConvId?'active':''}" data-id="${c.id}">
+      ${convDisplayAvatar(c, 46)}
+      <div class="conv-meta">
+        <div class="conv-top"><div class="conv-name">${escapeHtml(convDisplayName(c))}</div><div class="conv-time">${time}</div></div>
+        <div class="conv-preview">${last && last.sender===me ? 'Bạn: ' : ''}${escapeHtml(preview)}</div>
+      </div>
+      ${unread>0 ? `<div class="conv-badge">${unread}</div>` : ''}
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.conv-item').forEach(el=>{
+    el.onclick = () => openConv(el.dataset.id);
+  });
+
+  if(!silent) checkForNewMessages();
+  else checkForNewMessages();
+}
+
+function checkForNewMessages(){
+  const msgs = getMsgs();
+  Object.entries(msgs).forEach(([convId, arr])=>{
+    const c = getConvs()[convId];
+    if(!c || !c.members.includes(me)) return;
+    arr.forEach(m=>{
+      if(m.sender !== me && !notifiedIds.has(m.id) && (Date.now()-m.ts < 8000)){
+        notifiedIds.add(m.id);
+        if(convId !== activeConvId) showToast(c, m);
+      }
+    });
+  });
+}
+
+function showToast(conv, msg){
+  const sender = getUsers()[msg.sender] || {displayName:msg.sender};
+  const wrap = $('#toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `${avatarHTML(msg.sender,36)}<div><strong>${escapeHtml(sender.displayName)}${conv.type==='group'?' · '+escapeHtml(conv.name):''}</strong><span>${escapeHtml((msg.text||'📎 Đã gửi tệp')).slice(0,40)}</span></div>`;
+  t.onclick = () => { openConv(conv.id); t.remove(); };
+  wrap.appendChild(t);
+  setTimeout(()=>t.remove(), 5000);
+  document.title = '🔔 Tin nhắn mới — Vọng';
+  setTimeout(()=>document.title='Vọng — Nhắn tin', 3000);
+  if('Notification' in window && Notification.permission === 'granted' && document.hidden){
+    new Notification(sender.displayName, {body: msg.text || 'Đã gửi một tệp đính kèm'});
+  }
+}
+
+/* ---------------- SEARCH USERS ---------------- */
+const searchInput = $('#search-input'), searchResults = $('#search-results');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if(!q){ searchResults.classList.remove('show'); return; }
+  const users = getUsers();
+  const matches = Object.entries(users).filter(([uname,u]) =>
+    uname !== me && (uname.includes(q) || u.displayName.toLowerCase().includes(q))
+  );
+  if(matches.length === 0){
+    searchResults.innerHTML = `<div class="sr-item" style="color:var(--text-faint);cursor:default;">Không tìm thấy người dùng</div>`;
+  } else {
+    searchResults.innerHTML = matches.map(([uname,u]) =>
+      `<div class="sr-item" data-user="${uname}">${avatarHTML(uname,34)}<div><div style="font-weight:600;font-size:13.5px;">${escapeHtml(u.displayName)}</div><div style="font-size:11.5px;color:var(--text-dim);">@${uname}</div></div></div>`
+    ).join('');
+    searchResults.querySelectorAll('.sr-item').forEach(el=>{
+      el.onclick = () => {
+        const convId = ensureDM(el.dataset.user);
+        searchInput.value=''; searchResults.classList.remove('show');
+        renderConvList(); openConv(convId);
+      };
+    });
+  }
+  searchResults.classList.add('show');
+});
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.search-box')) searchResults.classList.remove('show');
+});
+
+/* ---------------- GROUP CREATION ---------------- */
+$('#new-group-btn').onclick = () => {
+  const modal = $('#group-modal');
+  const users = getUsers();
+  $('#member-pick').innerHTML = Object.entries(users).filter(([u])=>u!==me).map(([uname,u])=>
+    `<label class="member-row"><input type="checkbox" value="${uname}">${avatarHTML(uname,28)}<span>${escapeHtml(u.displayName)}</span></label>`
+  ).join('');
+  $('#group-name').value='';
+  modal.classList.add('show');
+};
+$('#group-cancel').onclick = () => $('#group-modal').classList.remove('show');
+$('#group-create').onclick = () => {
+  const name = $('#group-name').value.trim() || 'Nhóm chưa đặt tên';
+  const chosen = Array.from(document.querySelectorAll('#member-pick input:checked')).map(i=>i.value);
+  if(chosen.length === 0){ alert('Chọn ít nhất 1 thành viên.'); return; }
+  const convs = getConvs();
+  const id = 'grp_' + uid();
+  convs[id] = {id, type:'group', name, members:[me, ...chosen], createdBy:me, createdAt:Date.now()};
+  setConvs(convs);
+  $('#group-modal').classList.remove('show');
+  renderConvList(); openConv(id);
+};
+
+/* ---------------- OPEN CONVERSATION ---------------- */
+function openConv(convId){
+  activeConvId = convId;
+  const c = getConvs()[convId];
+  markRead(convId);
+  $('#empty-chat').style.display='none';
+  const active = $('#chat-active'); active.style.display='flex'; active.classList.remove('hidden');
+  $('#chat-head-av-wrap').innerHTML = convDisplayAvatar(c,38);
+  $('#chat-head-name').textContent = convDisplayName(c);
+  if(c.type === 'group'){
+    $('#chat-head-sub').textContent = c.members.length + ' thành viên';
+  } else {
+    const other = c.members.find(m=>m!==me);
+    $('#chat-head-sub').textContent = isOnline(other) ? 'Đang hoạt động' : 'Ngoại tuyến';
+  }
+  renderMessages();
+  renderConvList(true);
+  $('#chat-pane').classList.add('show');
+}
+$('#back-btn').onclick = () => $('#chat-pane').classList.remove('show');
+
+$('#clear-history-btn').onclick = () => {
+  if(!activeConvId) return;
+  if(!confirm('Xoá toàn bộ lịch sử đoạn chat này? (chỉ trên trình duyệt của bạn)')) return;
+  const msgs = getMsgs(); delete msgs[activeConvId]; setMsgs(msgs);
+  renderMessages(); renderConvList();
+};
+
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+function fmtDay(ts){
+  const d = new Date(ts);
+  const today = new Date();
+  if(d.toDateString()===today.toDateString()) return 'Hôm nay';
+  return d.toLocaleDateString('vi-VN');
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------------- RENDER MESSAGES ---------------- */
+function renderMessages(){
+  if(!activeConvId) return;
+  const arr = (getMsgs()[activeConvId] || []);
+  const wrap = $('#msgs');
+  let html = '';
+  let lastDay = null, lastSender = null;
+  arr.forEach(m => {
+    const day = fmtDay(m.ts);
+    if(day !== lastDay){ html += `<div class="day-sep">${day}</div>`; lastDay = day; lastSender = null; }
+    const mine = m.sender === me;
+    const showAvatar = !mine;
+    let content = '';
+    if(m.text) content += `<div class="bubble">${escapeHtml(m.text)}</div>`;
+    if(m.fileKind === 'image') content += `<div class="bubble"><img src="${m.fileData}" alt="ảnh"></div>`;
+    else if(m.fileKind === 'file') content += `<div class="bubble file">📄 <a href="${m.fileData}" download="${escapeHtml(m.fileName)}" style="color:inherit;">${escapeHtml(m.fileName)}</a></div>`;
+    html += `<div class="row ${mine?'me':''}">
+      ${showAvatar ? avatarHTML(m.sender,28) : '<div style="width:28px;"></div>'}
+      <div class="bubble-group">${content}<div class="msg-time">${fmtTime(m.ts)}</div></div>
+    </div>`;
+    lastSender = m.sender;
+  });
+  wrap.innerHTML = html || `<div class="empty-hint">Chưa có tin nhắn. Nói lời chào nào! 👋</div>`;
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+/* ---------------- SENDING ---------------- */
+const msgInput = $('#msg-input'), sendBtn = $('#send-btn');
+msgInput.addEventListener('input', () => {
+  sendBtn.disabled = !msgInput.value.trim() && !pendingAttachment;
+  msgInput.style.height = 'auto'; msgInput.style.height = Math.min(msgInput.scrollHeight,120)+'px';
+});
+msgInput.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); doSend(); }
+});
+sendBtn.onclick = doSend;
+
+function doSend(){
+  if(!activeConvId) return;
+  const text = msgInput.value.trim();
+  if(!text && !pendingAttachment) return;
+  const msgs = getMsgs();
+  msgs[activeConvId] = msgs[activeConvId] || [];
+  const m = { id: uid(), sender: me, ts: Date.now(), readBy:[me] };
+  if(text) m.text = text;
+  if(pendingAttachment){ m.fileKind = pendingAttachment.kind; m.fileData = pendingAttachment.dataUrl; m.fileName = pendingAttachment.name; }
+  msgs[activeConvId].push(m);
+  setMsgs(msgs);
+  msgInput.value=''; msgInput.style.height='auto';
+  pendingAttachment = null; $('#file-chip-wrap').innerHTML='';
+  sendBtn.disabled = true;
+  renderMessages(); renderConvList(true);
+}
+
+/* ---------------- EMOJI PICKER ---------------- */
+const emojiPanel = $('#emoji-panel');
+emojiPanel.innerHTML = EMOJI_LIST.map(e=>`<span>${e}</span>`).join('');
+emojiPanel.querySelectorAll('span').forEach(s=>{
+  s.onclick = () => { msgInput.value += s.textContent; msgInput.dispatchEvent(new Event('input')); msgInput.focus(); };
+});
+$('#emoji-btn').onclick = (e) => { e.stopPropagation(); emojiPanel.classList.toggle('show'); };
+document.addEventListener('click', (e)=>{ if(!e.target.closest('.emoji-panel') && !e.target.closest('#emoji-btn')) emojiPanel.classList.remove('show'); });
+
+/* ---------------- ATTACHMENTS ---------------- */
+const fileInput = $('#file-input');
+$('#attach-btn').onclick = () => fileInput.click();
+fileInput.addEventListener('change', async () => {
+  const f = fileInput.files[0]; fileInput.value = ''; if(!f) return;
+  const isImg = f.type.startsWith('image/');
+  let dataUrl;
+  try{
+    if(isImg && f.type !== 'image/gif') dataUrl = await shrinkImage(f, 1000, .72);
+    else {
+      if(f.size > 600*1024){ alert('Tệp quá lớn: Firestore giới hạn ~1MB/tin nhắn, vui lòng gửi tệp ≤ 600KB.'); return; }
+      dataUrl = await new Promise((res,rej)=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+    }
+  }catch(_){ alert('Không đọc được tệp.'); return; }
+  if(dataUrl.length > 950000){ alert('Tệp quá lớn để gửi.'); return; }
+  pendingAttachment = { kind: isImg?'image':'file', name: f.name, dataUrl };
+  $('#file-chip-wrap').innerHTML = `<div class="file-chip">${isImg?`<img src="${dataUrl}">`:'📄'} ${escapeHtml(f.name)} <span class="x" id="chip-x">✕</span></div>`;
+  $('#chip-x').onclick = () => { pendingAttachment=null; $('#file-chip-wrap').innerHTML=''; sendBtn.disabled = !msgInput.value.trim(); };
+  sendBtn.disabled = false;
+});
+
+/* ---------------- MY ACCOUNT / SELF DELETE ---------------- */
+const profileModal = $('#profile-modal');
+function openProfileModal(){
+  const info = getUsers()[me] || {};
+  $('#profile-info').innerHTML = `${avatarHTML(me,50)}<div><div style="font-weight:700;font-size:15.5px;">${escapeHtml(info.displayName||me)}${isAdminUser(me)?' <span class="badge">Admin</span>':''}</div><div style="font-size:12.5px;color:var(--text-dim);">@${me}</div></div>`;
+  $('#del-acc-pass').value = '';
+  $('#profile-err').style.display = 'none';
+  profileModal.classList.add('show');
+}
+$('#profile-cancel').onclick = () => profileModal.classList.remove('show');
+$('#delete-account-btn').onclick = async () => {
+  const err = $('#profile-err');
+  try{
+    const cred = firebase.auth.EmailAuthProvider.credential(emailOf(me), $('#del-acc-pass').value);
+    await auth.currentUser.reauthenticateWithCredential(cred);
+  }catch(e){ err.textContent = 'Mật khẩu không đúng.'; err.style.display = 'block'; return; }
+  const admins = Object.values(getUsers()).filter(u=>u.role==='admin');
+  if(isAdminUser(me) && admins.length <= 1){ err.textContent = 'Bạn là quản trị viên duy nhất, không thể tự xoá tài khoản này.'; err.style.display='block'; return; }
+  if(!confirm('Bạn chắc chắn muốn xoá vĩnh viễn tài khoản của mình? Hành động này không thể hoàn tác.')) return;
+  selfDeleting = true;
+  const fbUser = auth.currentUser;
+  deleteUserEverywhere(me);
+  try{ await db.waitForPendingWrites(); await fbUser.delete(); }catch(e){ await auth.signOut(); }
+  alert('Tài khoản của bạn đã được xoá.');
+  location.reload();
+};
+
+/* ---- ảnh đại diện tự tải lên ---- */
+function shrinkImage(file, max, q){
+  return new Promise((res, rej)=>{
+    const r = new FileReader();
+    r.onload = () => { const img = new Image();
+      img.onload = () => { const s = Math.min(1, max/Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg', q)); };
+      img.onerror = rej; img.src = r.result; };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+function refreshMeAvatar(){
+  const mi = getUsers()[me] || {};
+  $('#rail-me').innerHTML = mi.avatarImage ? `<img src="${mi.avatarImage}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : (mi.avatarEmoji || '🙂');
+  openProfileModal(); renderConvList(true); if(activeConvId) renderMessages();
+}
+$('#avatar-upload-btn').onclick = () => $('#avatar-file').click();
+$('#avatar-file').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{ const url = await shrinkImage(f, 160, .8); const us = getUsers(); us[me].avatarImage = url; setUsers(us); refreshMeAvatar(); }
+  catch(_){ alert('Không đọc được ảnh.'); }
+};
+$('#avatar-reset-btn').onclick = () => { const us = getUsers(); delete us[me].avatarImage; setUsers(us); refreshMeAvatar(); };
+
+/* ---------------- ADMIN DASHBOARD ---------------- */
+const adminModal = $('#admin-modal');
+$('#rail-admin').onclick = () => { adminModal.classList.add('show'); switchAdminTab('overview'); };
+$('#admin-close').onclick = () => adminModal.classList.remove('show');
+document.querySelectorAll('.admin-tab').forEach(btn=>{
+  btn.onclick = () => switchAdminTab(btn.dataset.tab);
+});
+function switchAdminTab(tab){
+  document.querySelectorAll('.admin-tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.admin-panel').forEach(p=>p.classList.add('hidden'));
+  $('#admin-'+tab).classList.remove('hidden');
+  if(tab==='overview') renderAdminOverview();
+  if(tab==='users') renderAdminUsers();
+  if(tab==='convs') renderAdminConvs();
+}
+
+function renderAdminOverview(){
+  const users = getUsers(), convs = getConvs(), msgs = getMsgs();
+  const totalMsgs = Object.values(msgs).reduce((s,arr)=>s+arr.length,0);
+  const onlineCount = Object.keys(users).filter(isOnline).length;
+  const bannedCount = Object.values(users).filter(u=>u.banned).length;
+  $('#admin-overview').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num">${Object.keys(users).length}</div><div class="stat-label">Người dùng</div></div>
+      <div class="stat-card"><div class="stat-num">${Object.keys(convs).length}</div><div class="stat-label">Cuộc trò chuyện</div></div>
+      <div class="stat-card"><div class="stat-num">${totalMsgs}</div><div class="stat-label">Tin nhắn</div></div>
+      <div class="stat-card"><div class="stat-num">${onlineCount}</div><div class="stat-label">Đang trực tuyến</div></div>
+      <div class="stat-card"><div class="stat-num">${Object.values(convs).filter(c=>c.type==='group').length}</div><div class="stat-label">Nhóm chat</div></div>
+      <div class="stat-card"><div class="stat-num">${bannedCount}</div><div class="stat-label">Tài khoản bị khoá</div></div>
+    </div>
+    <p class="admin-sub-title">Bạn đang đăng nhập với quyền quản trị viên (${escapeHtml(me)}). Mọi thao tác dưới đây chỉ ảnh hưởng tới dữ liệu lưu trên trình duyệt này.</p>
+  `;
+}
+
+function renderAdminUsers(){
+  const users = getUsers();
+  const wrap = $('#admin-users');
+  const rows = Object.entries(users).map(([uname,u])=>{
+    const online = isOnline(uname);
+    return `<div class="admin-row" data-user="${uname}">
+      ${avatarHTML(uname,36)}
+      <div class="grow">
+        <div class="name">${escapeHtml(u.displayName)} ${u.role==='admin'?'<span class="badge">Admin</span>':''} ${u.banned?'<span class="badge danger">Đã khoá</span>':''}</div>
+        <div class="sub">@${uname} · ${online?'Đang hoạt động':'Ngoại tuyến'}</div>
+      </div>
+      <div class="acts">
+        ${uname===me ? '<span class="sub">Bạn</span>' : `
+          <button class="mini-btn ${u.banned?'accent':'danger'}" data-act="ban">${u.banned?'Mở khoá':'Khoá'}</button>
+          <button class="mini-btn accent" data-act="role">${u.role==='admin'?'Bỏ admin':'Cấp admin'}</button>
+          <button class="mini-btn danger" data-act="del">Xoá</button>
+        `}
+      </div>
+    </div>`;
+  }).join('');
+  wrap.innerHTML = `<div class="admin-list">${rows || '<div class="admin-empty">Chưa có người dùng</div>'}</div>`;
+
+  wrap.querySelectorAll('[data-act="ban"]').forEach(b=>b.onclick=()=>{
+    const uname = b.closest('.admin-row').dataset.user;
+    const us = getUsers(); us[uname].banned = !us[uname].banned; setUsers(us); renderAdminUsers();
+  });
+  wrap.querySelectorAll('[data-act="role"]').forEach(b=>b.onclick=()=>{
+    const uname = b.closest('.admin-row').dataset.user;
+    const us = getUsers(); us[uname].role = us[uname].role==='admin' ? 'user' : 'admin'; setUsers(us); renderAdminUsers();
+  });
+  wrap.querySelectorAll('[data-act="del"]').forEach(b=>b.onclick=()=>{
+    const uname = b.closest('.admin-row').dataset.user;
+    if(!confirm(`Xoá vĩnh viễn tài khoản @${uname}? Các đoạn chat 1-1 liên quan sẽ bị xoá theo.`)) return;
+    deleteUserEverywhere(uname);
+    renderAdminUsers();
+  });
+}
+
+function deleteUserEverywhere(uname){
+  const users = getUsers(); delete users[uname]; setUsers(users);
+  const convs = getConvs(); const msgs = getMsgs();
+  Object.values(convs).forEach(c=>{
+    if(!c.members.includes(uname)) return;
+    if(c.type === 'dm'){ delete convs[c.id]; delete msgs[c.id]; }
+    else { c.members = c.members.filter(m=>m!==uname); if(c.members.length===0){ delete convs[c.id]; delete msgs[c.id]; } }
+  });
+  setConvs(convs); setMsgs(msgs);
+  const pres = getPresence(); delete pres[uname]; setPresence(pres);
+  renderConvList(true); if(activeConvId && !getConvs()[activeConvId]){ activeConvId=null; $('#chat-active').style.display='none'; $('#empty-chat').style.display='flex'; }
+}
+
+function renderAdminConvs(){
+  const convs = getConvs();
+  const wrap = $('#admin-convs');
+  const list = Object.values(convs).sort((a,b)=>b.createdAt-a.createdAt);
+  const rows = list.map(c=>{
+    const msgCount = (getMsgs()[c.id]||[]).length;
+    return `<div class="admin-row" data-conv="${c.id}">
+      ${convDisplayAvatar(c,36)}
+      <div class="grow">
+        <div class="name">${escapeHtml(convDisplayName(c))} <span class="badge">${c.type==='group'?'Nhóm':'1-1'}</span></div>
+        <div class="sub">${c.members.length} thành viên · ${msgCount} tin nhắn</div>
+      </div>
+      <div class="acts"><button class="mini-btn danger" data-act="delconv">Xoá</button></div>
+    </div>`;
+  }).join('');
+  wrap.innerHTML = `<div class="admin-list">${rows || '<div class="admin-empty">Chưa có cuộc trò chuyện nào</div>'}</div>`;
+  wrap.querySelectorAll('[data-act="delconv"]').forEach(b=>b.onclick=()=>{
+    const convId = b.closest('.admin-row').dataset.conv;
+    if(!confirm('Xoá cuộc trò chuyện này và toàn bộ tin nhắn?')) return;
+    const cs = getConvs(); delete cs[convId]; setConvs(cs);
+    const ms = getMsgs(); delete ms[convId]; setMsgs(ms);
+    renderAdminConvs(); renderConvList(true);
+    if(activeConvId === convId){ activeConvId=null; $('#chat-active').style.display='none'; $('#empty-chat').style.display='flex'; }
+  });
+}
+
+/* ---------------- CROSS-TAB SYNC ---------------- */
+function onDataChanged(key){
+  if(!me || selfDeleting) return;
+  if(key === LS.users){
+    const acc = getUsers()[me];
+    if(!acc){ alert('Tài khoản của bạn đã bị quản trị viên xoá.'); auth.signOut().then(()=>location.reload()); return; }
+    if(acc.banned){ alert('Tài khoản của bạn đã bị quản trị viên khoá.'); auth.signOut().then(()=>location.reload()); return; }
+    $('#rail-admin').classList.toggle('hidden', !isAdminUser(me));
+    if(adminModal.classList.contains('show')){
+      if(!$('#admin-users').classList.contains('hidden')) renderAdminUsers();
+    }
+  }
+  if([LS.msgs, LS.convs].includes(key)){
+    renderConvList(true); if(activeConvId) renderMessages();
+    if(adminModal.classList.contains('show')){
+      if(!$('#admin-convs').classList.contains('hidden')) renderAdminConvs();
+      if(!$('#admin-overview').classList.contains('hidden')) renderAdminOverview();
+    }
+  }
+  if(key === LS.presence){ renderConvList(true); if(activeConvId){ const c=getConvs()[activeConvId]; if(c && c.type==='dm'){ const other=c.members.find(x=>x!==me); $('#chat-head-sub').textContent = isOnline(other)?'Đang hoạt động':'Ngoại tuyến'; } } }
+}
+window.addEventListener('beforeunload', () => {});
+document.addEventListener('visibilitychange', () => { if(!document.hidden && me) touchPresence(); });
+</script>
+</body>
+</html>
