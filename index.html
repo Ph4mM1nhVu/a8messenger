@@ -501,7 +501,15 @@ regForm.onsubmit = async (e) => {
   const av = getChosenAvatar();
   pendingProfile = {displayName:name, avatarEmoji:av.emoji, avatarColor:av.color};
   try{ await auth.createUserWithEmailAndPassword(emailOf(user), pass); }
-  catch(err){ pendingProfile = null; showAuthErr(authErrMsg(err)); }
+  catch(err){
+    if(err.code === 'auth/email-already-in-use'){
+      // Tên đã có trong Firebase (vd. lần đăng ký trước bị dở dang): thử đăng nhập bằng mật khẩu vừa nhập,
+      // hồ sơ còn thiếu sẽ được tạo lại tự động.
+      try{ await auth.signInWithEmailAndPassword(emailOf(user), pass); return; }
+      catch(e2){ pendingProfile = null; return showAuthErr('Tên đăng nhập đã được sử dụng (hoặc bạn nhập sai mật khẩu). Hãy đổi tên khác hoặc nhập đúng mật khẩu cũ.'); }
+    }
+    pendingProfile = null; showAuthErr(authErrMsg(err));
+  }
 };
 if(FB_OK) auth.onAuthStateChanged(async (fbUser) => {
   if(!fbUser){
