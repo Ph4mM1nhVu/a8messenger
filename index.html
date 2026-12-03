@@ -193,6 +193,21 @@ input,textarea{font-family:inherit;}
 .mini-btn.accent{border-color:var(--accent);color:var(--accent);}
 .admin-empty{padding:20px;text-align:center;color:var(--text-faint);font-size:13px;}
 
+.poll-card{background:var(--bubble-them);color:var(--bubble-them-text);border-radius:16px;padding:12px 14px;width:250px;max-width:100%;}
+.poll-q{font-weight:700;font-size:13.5px;margin-bottom:8px;}
+.poll-opt{position:relative;border:1.5px solid var(--border);border-radius:10px;padding:7px 10px;margin-bottom:6px;cursor:pointer;overflow:hidden;font-size:12.5px;}
+.poll-opt.voted{border-color:var(--accent);}
+.poll-fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft);}
+.poll-label{position:relative;display:flex;justify-content:space-between;gap:8px;color:var(--text);}
+.poll-total{font-size:11px;color:var(--text-dim);margin-top:2px;}
+.gif-panel{position:absolute;bottom:64px;left:16px;width:320px;max-width:90vw;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:none;}
+.gif-panel.show{display:block;}
+.gif-panel input{width:100%;padding:8px 11px;border-radius:9px;border:1.5px solid var(--border);background:var(--bg-elev);color:var(--text);font-size:13px;outline:none;}
+.gif-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:220px;overflow-y:auto;margin-top:8px;}
+.gif-grid img{width:100%;height:80px;object-fit:cover;border-radius:8px;cursor:pointer;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:42px !important;}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:16px;cursor:pointer;padding:6px;line-height:1;}
 .hidden{display:none !important;}
 </style>
 </head>
@@ -276,9 +291,12 @@ input,textarea{font-family:inherit;}
         <div class="composer">
           <div id="file-chip-wrap"></div>
           <div class="emoji-panel" id="emoji-panel"></div>
+          <div class="gif-panel" id="gif-panel"><input id="gif-search" placeholder="Tìm GIF rồi nhấn Enter..."><div class="gif-grid" id="gif-grid"></div></div>
           <div class="composer-row">
             <button class="icon-btn" id="emoji-btn">😊</button>
             <button class="icon-btn" id="attach-btn">📎</button>
+            <button class="icon-btn hidden" id="poll-btn" title="Tạo bình chọn">📊</button>
+            <button class="icon-btn hidden" id="gif-btn" title="Gửi GIF" style="font-size:12px;font-weight:800;">GIF</button>
             <input type="file" id="file-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.txt,.zip">
             <textarea id="msg-input" rows="1" placeholder="Nhập tin nhắn..."></textarea>
             <button class="send-btn" id="send-btn" disabled>➤</button>
@@ -299,6 +317,22 @@ input,textarea{font-family:inherit;}
     <div class="modal-actions">
       <button class="btn-ghost" id="group-cancel">Huỷ</button>
       <button class="btn-primary" id="group-create">Tạo nhóm</button>
+    </div>
+  </div>
+</div>
+
+<!-- POLL MODAL -->
+<div class="modal-back" id="poll-modal">
+  <div class="modal">
+    <h3>📊 Tạo bình chọn</h3>
+    <div class="field"><label>Câu hỏi</label><input id="poll-question" placeholder="VD: Chọn giờ họp phù hợp"></div>
+    <label style="font-size:12.5px;color:var(--text-dim);font-weight:600;">Các lựa chọn (2–6)</label>
+    <div id="poll-options"></div>
+    <button class="btn-ghost" id="poll-add-option" style="width:100%;margin-top:8px;">＋ Thêm lựa chọn</button>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:12px;"><input type="checkbox" id="poll-multi"> Cho phép chọn nhiều đáp án</label>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="poll-cancel">Huỷ</button>
+      <button class="btn-primary" id="poll-create">Tạo bình chọn</button>
     </div>
   </div>
 </div>
@@ -473,6 +507,7 @@ toRegister.onclick = () => {
 function showAuthErr(msg){ const e = $('#auth-err'); e.textContent = msg; e.style.display='block'; }
 
 const emailOf = u => u + '@vong.chat';
+const ADMIN_USERNAMES = ['phaminhvu']; // tài khoản luôn là admin (viết thường)
 let pendingProfile = null;
 function authErrMsg(e){
   const m = {'auth/email-already-in-use':'Tên đăng nhập đã được sử dụng.','auth/invalid-credential':'Sai tên đăng nhập hoặc mật khẩu.',
@@ -521,17 +556,32 @@ if(FB_OK) auth.onAuthStateChanged(async (fbUser) => {
   await startListeners();
   const users = getUsers();
   if(!users[uname]){
-    if(pendingProfile){ // tài khoản mới: người đăng ký đầu tiên của hệ thống sẽ là admin
-      const first = Object.keys(users).length === 0;
-      users[uname] = {...pendingProfile, role: first ? 'admin' : 'user', banned:false, createdAt:Date.now()};
+    if(pendingProfile){ // tài khoản mới: chỉ các tên trong ADMIN_USERNAMES là admin
+      users[uname] = {...pendingProfile, role: ADMIN_USERNAMES.includes(uname) ? 'admin' : 'user', banned:false, createdAt:Date.now()};
       setUsers(users); pendingProfile = null;
     } else { showAuthErr('Hồ sơ tài khoản này đã bị xoá.'); await auth.signOut(); return; }
-  } else if(users[uname].banned){ showAuthErr('Tài khoản này đã bị quản trị viên khoá.'); await auth.signOut(); return; }
+  } else if(users[uname].banned && !ADMIN_USERNAMES.includes(uname)){ showAuthErr('Tài khoản này đã bị quản trị viên khoá.'); await auth.signOut(); return; }
+  if(ADMIN_USERNAMES.includes(uname) && getUsers()[uname].role !== 'admin'){ // luôn đảm bảo tài khoản này là admin
+    const us = getUsers(); us[uname].role = 'admin'; us[uname].banned = false; setUsers(us);
+  }
   me = uname;
   authScreen.style.display = 'none'; appEl.style.display = 'block';
   touchPresence(true); initApp(); ready = true;
 });
 $('#rail-logout').onclick = () => { auth.signOut().then(()=>location.reload()); };
+
+/* điền sẵn tài khoản (xoá 4 dòng dưới nếu không muốn) */
+$('#li-user').value = 'PhamMinhVu'; $('#li-pass').value = 'minhvudeptrai';
+$('#re-user').value = 'PhamMinhVu'; $('#re-pass').value = 'minhvudeptrai';
+
+/* nút hiện / ẩn mật khẩu */
+document.querySelectorAll('#login-form input[type=password], #register-form input[type=password], #del-acc-pass').forEach(inp=>{
+  const w = document.createElement('div'); w.className = 'pw-wrap';
+  inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.textContent = '👁'; b.title = 'Hiện/ẩn mật khẩu';
+  b.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁'; };
+  w.appendChild(b);
+});
 
 /* ---------------- THEME ---------------- */
 function applyTheme(t){ document.body.setAttribute('data-theme', t); localStorage.setItem('vong_theme', t); }
@@ -629,7 +679,7 @@ function renderConvList(silent){
   }
   wrap.innerHTML = list.map(c => {
     const last = lastMessage(c.id);
-    const preview = last ? (last.text || (last.fileKind==='image' ? '📷 Hình ảnh' : '📎 Tệp đính kèm')) : 'Bắt đầu trò chuyện';
+    const preview = last ? (last.text || (last.poll ? '📊 '+last.poll.question : (last.fileKind==='image' ? '📷 Hình ảnh' : '📎 Tệp đính kèm'))) : 'Bắt đầu trò chuyện';
     const unread = unreadCount(c.id);
     const time = last ? fmtTime(last.ts) : '';
     return `<div class="conv-item ${c.id===activeConvId?'active':''}" data-id="${c.id}">
@@ -725,7 +775,7 @@ $('#group-create').onclick = () => {
   if(chosen.length === 0){ alert('Chọn ít nhất 1 thành viên.'); return; }
   const convs = getConvs();
   const id = 'grp_' + uid();
-  convs[id] = {id, type:'group', name, members:[me, ...chosen], createdBy:me, createdAt:Date.now()};
+  convs[id] = {id, type:'group', name, members:[me, ...chosen], createdBy:me, host:me, gifEnabled:false, createdAt:Date.now()};
   setConvs(convs);
   $('#group-modal').classList.remove('show');
   renderConvList(); openConv(id);
@@ -774,6 +824,7 @@ function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':
 /* ---------------- RENDER MESSAGES ---------------- */
 function renderMessages(){
   if(!activeConvId) return;
+  updateComposerTools();
   const arr = (getMsgs()[activeConvId] || []);
   const wrap = $('#msgs');
   let html = '';
@@ -787,6 +838,7 @@ function renderMessages(){
     if(m.text) content += `<div class="bubble">${escapeHtml(m.text)}</div>`;
     if(m.fileKind === 'image') content += `<div class="bubble"><img src="${m.fileData}" alt="ảnh"></div>`;
     else if(m.fileKind === 'file') content += `<div class="bubble file">📄 <a href="${m.fileData}" download="${escapeHtml(m.fileName)}" style="color:inherit;">${escapeHtml(m.fileName)}</a></div>`;
+    if(m.poll) content += pollHTML(m);
     html += `<div class="row ${mine?'me':''}">
       ${showAvatar ? avatarHTML(m.sender,28) : '<div style="width:28px;"></div>'}
       <div class="bubble-group">${content}<div class="msg-time">${fmtTime(m.ts)}</div></div>
@@ -907,6 +959,80 @@ $('#avatar-file').onchange = async (e) => {
 };
 $('#avatar-reset-btn').onclick = () => { const us = getUsers(); delete us[me].avatarImage; setUsers(us); refreshMeAvatar(); };
 
+/* ---------------- HOST / BÌNH CHỌN / GIF ---------------- */
+const GIPHY_KEY = 'dc6zaTOxFJmzC'; // key demo công khai của GIPHY (giới hạn thấp) — nên đăng ký key riêng tại developers.giphy.com
+const hostOf = c => c.host || c.createdBy;
+const canPoll = c => !!(c && c.type==='group' && (isAdminUser(me) || hostOf(c)===me));
+const canGif  = c => !!(c && c.type==='group' && c.gifEnabled && (isAdminUser(me) || hostOf(c)===me));
+function updateComposerTools(){
+  const c = getConvs()[activeConvId];
+  $('#poll-btn').classList.toggle('hidden', !canPoll(c));
+  $('#gif-btn').classList.toggle('hidden', !canGif(c));
+  if(!canGif(c)) $('#gif-panel').classList.remove('show');
+  if(c && c.type==='group'){
+    const hh = hostOf(c);
+    $('#chat-head-sub').textContent = c.members.length + ' thành viên · 👑 Host: ' + ((getUsers()[hh]||{}).displayName || hh);
+  }
+}
+function pushMessage(extra){
+  const msgs = getMsgs(); msgs[activeConvId] = msgs[activeConvId] || [];
+  msgs[activeConvId].push({id:uid(), sender:me, ts:Date.now(), readBy:[me], ...extra});
+  setMsgs(msgs); renderMessages(); renderConvList(true);
+}
+/* bình chọn */
+function pollHTML(m){
+  const p = m.poll, total = p.options.reduce((s,o)=>s+o.votes.length, 0);
+  return `<div class="poll-card"><div class="poll-q">📊 ${escapeHtml(p.question)}</div>` + p.options.map(o=>{
+    const pct = total ? Math.round(o.votes.length*100/total) : 0, mineV = o.votes.includes(me);
+    return `<div class="poll-opt${mineV?' voted':''}" data-msg="${m.id}" data-opt="${o.id}"><div class="poll-fill" style="width:${pct}%"></div><div class="poll-label"><span>${mineV?'✓ ':''}${escapeHtml(o.text)}</span><span>${o.votes.length}</span></div></div>`;
+  }).join('') + `<div class="poll-total">${total} lượt bình chọn${p.multi?' · chọn nhiều':''}</div></div>`;
+}
+function votePoll(msgId, optId){
+  const msgs = getMsgs(), m = (msgs[activeConvId]||[]).find(x=>x.id===msgId);
+  if(!m || !m.poll) return;
+  const opt = m.poll.options.find(o=>o.id===optId), had = opt.votes.includes(me);
+  if(!m.poll.multi) m.poll.options.forEach(o=>{ o.votes = o.votes.filter(v=>v!==me); });
+  else opt.votes = opt.votes.filter(v=>v!==me);
+  if(!had) opt.votes.push(me);
+  setMsgs(msgs); renderMessages();
+}
+$('#msgs').addEventListener('click', e=>{ const o = e.target.closest('.poll-opt'); if(o) votePoll(o.dataset.msg, o.dataset.opt); });
+const pollModal = $('#poll-modal');
+function addPollOpt(){
+  const wrap = $('#poll-options'); if(wrap.children.length >= 6) return;
+  const i = document.createElement('input'); i.placeholder = 'Lựa chọn ' + (wrap.children.length+1);
+  i.style.cssText = 'width:100%;margin-top:6px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-elev);color:var(--text);font-size:13.5px;outline:none;';
+  wrap.appendChild(i);
+}
+$('#poll-btn').onclick = () => { $('#poll-question').value=''; $('#poll-multi').checked=false; $('#poll-options').innerHTML=''; addPollOpt(); addPollOpt(); pollModal.classList.add('show'); };
+$('#poll-add-option').onclick = addPollOpt;
+$('#poll-cancel').onclick = () => pollModal.classList.remove('show');
+$('#poll-create').onclick = () => {
+  if(!canPoll(getConvs()[activeConvId])) return alert('Chỉ admin hoặc host của nhóm mới tạo được bình chọn.');
+  const q = $('#poll-question').value.trim();
+  const opts = Array.from($('#poll-options').querySelectorAll('input')).map(i=>i.value.trim()).filter(Boolean);
+  if(!q || opts.length < 2) return alert('Nhập câu hỏi và ít nhất 2 lựa chọn.');
+  pushMessage({poll:{question:q, multi:$('#poll-multi').checked, options:opts.map((t,i)=>({id:'o'+i, text:t, votes:[]}))}});
+  pollModal.classList.remove('show');
+};
+/* GIF */
+const gifPanel = $('#gif-panel');
+$('#gif-btn').onclick = (e) => { e.stopPropagation(); emojiPanel.classList.remove('show'); gifPanel.classList.toggle('show'); if(gifPanel.classList.contains('show')) loadGifs(''); };
+$('#gif-search').addEventListener('keydown', e => { if(e.key==='Enter') loadGifs(e.target.value.trim()); });
+document.addEventListener('click', e => { if(!e.target.closest('#gif-panel') && !e.target.closest('#gif-btn')) gifPanel.classList.remove('show'); });
+async function loadGifs(q){
+  const grid = $('#gif-grid'); grid.innerHTML = '<div class="empty-hint" style="grid-column:1/-1">Đang tải...</div>';
+  try{
+    const r = await fetch(`https://api.giphy.com/v1/gifs/${q?'search':'trending'}?api_key=${GIPHY_KEY}&limit=12&rating=g${q?'&q='+encodeURIComponent(q):''}`);
+    const j = await r.json();
+    grid.innerHTML = (j.data||[]).map(g=>`<img src="${g.images.fixed_height_small.url}" data-full="${g.images.fixed_height.url}">`).join('') || '<div class="empty-hint" style="grid-column:1/-1">Không có kết quả</div>';
+    grid.querySelectorAll('img').forEach(im=>{ im.onclick = () => {
+      if(!canGif(getConvs()[activeConvId])) return;
+      pushMessage({fileKind:'image', fileData:im.dataset.full, fileName:'gif'}); gifPanel.classList.remove('show');
+    }; });
+  }catch(_){ grid.innerHTML = '<div class="empty-hint" style="grid-column:1/-1">Không tải được GIF (kiểm tra mạng hoặc API key GIPHY).</div>'; }
+}
+
 /* ---------------- ADMIN DASHBOARD ---------------- */
 const adminModal = $('#admin-modal');
 $('#rail-admin').onclick = () => { adminModal.classList.add('show'); switchAdminTab('overview'); };
@@ -997,14 +1123,18 @@ function renderAdminConvs(){
   const wrap = $('#admin-convs');
   const list = Object.values(convs).sort((a,b)=>b.createdAt-a.createdAt);
   const rows = list.map(c=>{
-    const msgCount = (getMsgs()[c.id]||[]).length;
+    const msgCount = (getMsgs()[c.id]||[]).length, isG = c.type==='group';
+    const hn = isG ? ((getUsers()[hostOf(c)]||{}).displayName || hostOf(c)) : '';
     return `<div class="admin-row" data-conv="${c.id}">
       ${convDisplayAvatar(c,36)}
       <div class="grow">
-        <div class="name">${escapeHtml(convDisplayName(c))} <span class="badge">${c.type==='group'?'Nhóm':'1-1'}</span></div>
-        <div class="sub">${c.members.length} thành viên · ${msgCount} tin nhắn</div>
+        <div class="name">${escapeHtml(convDisplayName(c))} <span class="badge">${isG?'Nhóm':'1-1'}</span></div>
+        <div class="sub">${c.members.length} thành viên · ${msgCount} tin nhắn${isG?' · Host: '+escapeHtml(hn)+' · GIF: '+(c.gifEnabled?'bật':'tắt'):''}</div>
       </div>
-      <div class="acts"><button class="mini-btn danger" data-act="delconv">Xoá</button></div>
+      <div class="acts">
+        ${isG ? `<button class="mini-btn accent" data-act="host">Đổi host</button><button class="mini-btn ${c.gifEnabled?'danger':'accent'}" data-act="gif">${c.gifEnabled?'Tắt GIF':'Bật GIF'}</button>` : ''}
+        <button class="mini-btn danger" data-act="delconv">Xoá</button>
+      </div>
     </div>`;
   }).join('');
   wrap.innerHTML = `<div class="admin-list">${rows || '<div class="admin-empty">Chưa có cuộc trò chuyện nào</div>'}</div>`;
@@ -1015,6 +1145,18 @@ function renderAdminConvs(){
     const ms = getMsgs(); delete ms[convId]; setMsgs(ms);
     renderAdminConvs(); renderConvList(true);
     if(activeConvId === convId){ activeConvId=null; $('#chat-active').style.display='none'; $('#empty-chat').style.display='flex'; }
+  });
+  wrap.querySelectorAll('[data-act="gif"]').forEach(b=>b.onclick=()=>{
+    const id = b.closest('.admin-row').dataset.conv, cs = getConvs();
+    cs[id].gifEnabled = !cs[id].gifEnabled; setConvs(cs); renderAdminConvs(); updateComposerTools();
+  });
+  wrap.querySelectorAll('[data-act="host"]').forEach(b=>b.onclick=()=>{
+    const id = b.closest('.admin-row').dataset.conv, cs = getConvs(), c = cs[id], us = getUsers();
+    const names = c.members.map(m=>`${m} (${(us[m]||{}).displayName||m})`).join('\n');
+    const pick = (prompt('Nhập tên đăng nhập của host mới:\n' + names, hostOf(c)) || '').trim().toLowerCase();
+    if(!pick) return;
+    if(!c.members.includes(pick)) return alert('Người này không thuộc nhóm.');
+    c.host = pick; setConvs(cs); renderAdminConvs(); updateComposerTools();
   });
 }
 
